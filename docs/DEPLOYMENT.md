@@ -19,3 +19,23 @@ The backend rejects production startup without `DATABASE_URL`, a 32-character `J
 For a managed container host, deploy the root Dockerfile, attach persistent storage at `/app/data`, and provide the same production environment variables. Use a hosted PostgreSQL connection string with TLS where offered. Configure the host's health check as `/api/health`; allow WebSocket upgrades for Socket.IO. Keep at least one API instance when using local media storage. For multiple instances, replace local media with shared object storage before launch.
 
 Email verification is intentionally disabled per product direction. Password-reset email and push delivery are not currently implemented.
+
+## Separate Vercel frontend and Render API
+
+The GitHub repository is `divineosayiosunde-design/VEYORA`, branch `main`.
+
+### Vercel frontend
+
+1. Import the GitHub repository as a single frontend project (do not import the backend as a Vercel service).
+2. Set the project root directory to `frontend`; use the Vite preset and the default build command/output directory.
+3. After the Render service is live, add `VITE_API_URL` with the API origin and `/api` suffix, for example `https://veyora-api.onrender.com/api`, then redeploy.
+
+### Render backend
+
+1. Create a Docker web service from the same repository and branch. Use the repository root as the Docker build context and `./Dockerfile` as the Dockerfile.
+2. Attach a Render PostgreSQL database and use its internal connection string for `DATABASE_URL`.
+3. Set `NODE_ENV=production`, `PORT=4000`, `MEDIA_UPLOAD_DIR=/app/data/uploads`, `JWT_SECRET` (at least 32 characters), `FRONTEND_URL` (the Vercel site's exact HTTPS origin), and `PUBLIC_API_URL` (the Render API's HTTPS origin). Keep secrets in Render's environment settings.
+4. Set the Render health check path to `/api/health`. Apply Prisma migrations with the Docker start command already configured in the image.
+5. Attach persistent storage mounted at `/app/data/uploads` before accepting user uploads. Without it, media files can disappear on restart or deploy.
+
+Render's free web services do not support persistent disks and can spin down; free PostgreSQL expires after 30 days. Those free tiers are suitable for a temporary preview, not production. A persistent upload disk requires a paid Render web service. Verify current pricing and choose the plan before creating billable resources.
