@@ -1,0 +1,312 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                   String            @id @default(cuid())
+  name                 String
+  username             String            @unique
+  email                String            @unique
+  passwordHash         String
+  bio                  String            @default("")
+  avatarUrl            String?
+  coverUrl             String?
+  location             String            @default("")
+  role                 String            @default("member")
+  createdAt            DateTime          @default(now())
+  posts                Post[]
+  products             Product[]
+  services             Service[]
+  likes                Like[]
+  comments             Comment[]
+  communityMemberships CommunityMember[]
+  communityPosts      CommunityPost[]
+  chatsStarted         Conversation[]    @relation("ConversationInitiator")
+  chatsReceived        Conversation[]    @relation("ConversationRecipient")
+  messages             Message[]         @relation("MessageSender")
+  following            Follow[]           @relation("Following")
+  followers            Follow[]           @relation("Followers")
+  savedPosts           SavedPost[]
+  savedListings        SavedListing[]
+  notifications        Notification[]
+  reviewsGiven         Review[]           @relation("ReviewAuthor")
+  reviewsReceived      Review[]           @relation("ReviewTarget")
+  serviceRequests      ServiceRequest[]   @relation("RequestCustomer")
+  serviceOffers        ServiceRequest[]   @relation("RequestProvider")
+  ordersAsBuyer        Order[]            @relation("OrderBuyer")
+  ordersAsSeller       Order[]            @relation("OrderSeller")
+  reports              Report[]           @relation("ReportAuthor")
+  businesses           Business[]
+}
+
+model Post {
+  id        String    @id @default(cuid())
+  body      String @default("")
+  imageUrl  String?
+  videoUrl  String?
+  isHidden  Boolean   @default(false)
+  isArchived Boolean  @default(false)
+  createdAt DateTime  @default(now())
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  likes     Like[]
+  comments  Comment[]
+  savedBy   SavedPost[]
+}
+
+model Like {
+  id     String @id @default(cuid())
+  userId String
+  postId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  @@unique([userId, postId])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  body      String
+  createdAt DateTime @default(now())
+  authorId  String
+  postId    String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  price       Int
+  currency    String   @default("NGN")
+  category    String
+  imageUrl    String?
+  videoUrl    String?
+  condition   String   @default("new")
+  availability String  @default("available")
+  quantity    Int      @default(1)
+  location    String   @default("")
+  createdAt   DateTime @default(now())
+  sellerId    String
+  seller      User     @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  orders      Order[]
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  priceFrom   Int
+  category    String
+  imageUrl    String?
+  videoUrl    String?
+  location    String   @default("")
+  availability String  @default("available")
+  providerId  String
+  createdAt   DateTime @default(now())
+  provider    User     @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  requests    ServiceRequest[]
+}
+
+model Community {
+  id          String            @id @default(cuid())
+  name        String
+  description String
+  category    String
+  createdAt   DateTime          @default(now())
+  members     CommunityMember[]
+  posts       CommunityPost[]
+}
+
+model CommunityMember {
+  id          String    @id @default(cuid())
+  userId      String
+  communityId String
+  joinedAt    DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  @@unique([userId, communityId])
+}
+
+model CommunityPost {
+  id          String    @id @default(cuid())
+  body        String
+  createdAt   DateTime  @default(now())
+  communityId String
+  authorId    String
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+model Conversation {
+  id                String    @id @default(cuid())
+  participantOneId  String
+  participantTwoId  String
+  createdAt         DateTime  @default(now())
+  participantOne    User      @relation("ConversationInitiator", fields: [participantOneId], references: [id], onDelete: Cascade)
+  participantTwo    User      @relation("ConversationRecipient", fields: [participantTwoId], references: [id], onDelete: Cascade)
+  messages          Message[]
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  body           String       @default("")
+  audioUrl       String?
+  imageUrl       String?
+  videoUrl       String?
+  conversationId String
+  senderId       String
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  message   String
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+  follower    User     @relation("Following", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User     @relation("Followers", fields: [followingId], references: [id], onDelete: Cascade)
+  @@unique([followerId, followingId])
+  @@index([followingId])
+}
+
+model SavedListing {
+  id        String   @id @default(cuid())
+  userId    String
+  itemType  String
+  itemId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, itemType, itemId])
+  @@index([userId, itemType, createdAt])
+}
+
+model SavedPost {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  @@unique([userId, postId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  authorId  String
+  targetId  String
+  rating    Int
+  body      String   @db.VarChar(1200)
+  createdAt DateTime @default(now())
+  author    User     @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  target    User     @relation("ReviewTarget", fields: [targetId], references: [id], onDelete: Cascade)
+  @@unique([authorId, targetId])
+  @@index([targetId, createdAt])
+}
+
+model ServiceRequest {
+  id          String   @id @default(cuid())
+  customerId  String
+  providerId  String?
+  serviceId   String?
+  title       String
+  category    String   @default("Other Services")
+  location    String?
+  details     String   @db.VarChar(3000)
+  budget      Int?
+  status      String   @default("pending")
+  proposal    String?
+  proposedFee Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  customer    User     @relation("RequestCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  provider    User?    @relation("RequestProvider", fields: [providerId], references: [id], onDelete: SetNull)
+  service     Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  @@index([customerId, createdAt])
+  @@index([providerId, createdAt])
+}
+
+model Order {
+  id          String   @id @default(cuid())
+  buyerId     String
+  sellerId    String
+  productId   String?
+  title       String
+  amount      Int
+  currency    String   @default("NGN")
+  status      String   @default("pending_payment")
+  paymentRef  String?  @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  buyer       User     @relation("OrderBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  seller      User     @relation("OrderSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  @@index([buyerId, createdAt])
+  @@index([sellerId, createdAt])
+}
+
+
+
+
+
+
+model Report {
+  id         String   @id @default(cuid())
+  reporterId String
+  targetType String
+  targetId   String
+  reason     String   @db.VarChar(1200)
+  status     String   @default("open")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  reporter   User     @relation("ReportAuthor", fields: [reporterId], references: [id], onDelete: Cascade)
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+}
+
+
+model Business {
+  id                 String   @id @default(cuid())
+  ownerId            String
+  name               String
+  username           String   @unique
+  description        String   @db.VarChar(2000)
+  category           String
+  location           String   @default("")
+  contactEmail       String   @default("")
+  website            String   @default("")
+  logoUrl            String?
+  coverUrl           String?
+  verificationStatus String   @default("unverified")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  owner              User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  views              BusinessView[]
+  @@index([ownerId, createdAt])
+  @@index([category, location])
+}
+
+model BusinessView {
+  id         String   @id @default(cuid())
+  businessId String
+  createdAt  DateTime @default(now())
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  @@index([businessId, createdAt])
+}

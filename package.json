@@ -1,0 +1,13 @@
+{
+  "name": "veyora",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VEYORA social commerce and services marketplace",
+  "scripts": {
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "db:generate": "npm --prefix backend run db:generate",
+    "db:deploy": "npm --prefix backend run db:deploy",
+    "dev:api": "npm --prefix backend run dev",
+    "dev:web": "npm --prefix frontend run dev"
+  }
+}
